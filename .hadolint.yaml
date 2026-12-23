@@ -1,0 +1,2 @@
+ignored:
+  - DL3008   # make's version is pinned above; other apt pins are not worth the churn on slim images

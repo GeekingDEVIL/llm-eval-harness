@@ -1,0 +1,15 @@
+.git
+.venv
+results
+site
+promptfoo/output
+promptfoo/.promptfoo
+node_modules
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+coverage.xml
+.coverage
+docs
+.github

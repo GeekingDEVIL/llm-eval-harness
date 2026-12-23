@@ -1,0 +1,138 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: lint, types, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+      - run: make lint
+      - run: make typecheck
+      - run: make test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+
+  eval-offline:
+    name: offline eval and gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+      - name: Harness smoke (oracle passes everything, null passes nothing)
+        run: make cases smoke
+      - name: Reference persona passes the gate
+        run: make run-fake gate
+      - name: Regressed persona fails the gate (exit 3 expected)
+        run: |
+          make run-regressed
+          set +e
+          make gate-regressed
+          code=$?
+          set -e
+          test "$code" -eq 3 || { echo "expected the gate to fail with exit 3, got $code"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: |
+            results/**/summary.md
+            results/**/summary.json
+            results/**/junit.xml
+            results/**/report.html
+            results/**/gate.md
+            results/**/errors.jsonl
+      - name: Publish JUnit
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: eval cases (good persona)
+          path: results/good/junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+  promptfoo:
+    name: promptfoo (offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+      - name: Config is up to date with the cases
+        run: |
+          make promptfoo-config
+          git diff --exit-code -- promptfoo/promptfooconfig.yaml
+      - run: make promptfoo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: promptfoo-results
+          path: promptfoo/output/results.json
+
+  docker:
+    name: docker image runs the check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+      - run: docker build -t llm-eval-harness .
+      - run: docker run --rm llm-eval-harness
+
+  pages:
+    name: publish reports
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [quality, eval-offline]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+      - run: make site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
