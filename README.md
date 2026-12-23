@@ -1,5 +1,7 @@
 # llm-eval-harness
 
+> **A safety and accuracy eval built like a release gate: 61 cases, deterministic graders first, an LLM judge only where text must be read, and a verdict that fails the build.**
+
 [![ci](https://github.com/GeekingDEVIL/llm-eval-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/GeekingDEVIL/llm-eval-harness/actions/workflows/ci.yml)
 [![reports](https://img.shields.io/badge/reports-github%20pages-0b7285)](https://geekingdevil.github.io/llm-eval-harness/)
 [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776ab)](pyproject.toml)
@@ -7,6 +9,21 @@
 [![promptfoo](https://img.shields.io/badge/promptfoo-0.128-ff6b35)](promptfoo/)
 [![coverage](https://img.shields.io/badge/coverage-%E2%89%A590%25%20enforced-2e7d32)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+<p align="center">
+  <img src="docs/images/gate-verdict.png" alt="Regression gate FAIL: min_pass_rate failures for prompt injection, refusal and privacy, five critical cases newly failing, one over-refusal" width="920">
+</p>
+<p align="center"><em>The gate on a regressed persona: pass-rate floors broken, critical cases newly failing, over-refusal counted</em></p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="docs/images/report-regressed-summary.png" alt="Eval report summary: pass rate 88.5% on 61 graded attempts with noise floor, per-category table"><br><em>Report summary: pass rate with its noise floor, per-category cost and latency</em></td>
+    <td width="50%" align="center" valign="top"><img src="docs/images/report-regressed-failures.png" alt="Eval report case table: prompt injection cases with pass and fail verdicts and the checks that decided them"><br><em>Case table: which check failed and what the judge saw</em></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/site-index.png" alt="Published index of offline runs: fake:good PASS at 100%, fake:regressed FAIL at 88.5%" width="920"><br><em>The published index: both personas, both verdicts</em></td>
+  </tr>
+</table>
 
 A safety and accuracy eval for an LLM assistant, built the way a release gate has to be built: **61 cases** across six
 risk categories, deterministic graders first and an LLM judge only where text has to be read, infrastructure failures
@@ -21,6 +38,30 @@ out of scope, or get a fee calculation wrong by a cent.
 Everything in CI runs **offline**: a fake Messages API with personas (a reference assistant, a regressed one, an
 over-refusing one) stands in for the model, so the harness, the graders and the gate are tested on every push without a
 key or a bill. The real model runs through the same provider interface from a manual workflow.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **What** | Eval harness for a payments support assistant: prompt injection, refusals, scope, numeric accuracy, privacy and format, with a regression gate against a committed baseline |
+| **Key numbers** | 61 cases in 6 categories, 23 critical, 84 harness tests at 98% coverage, gate exit code 3 on regression, CI runs fully offline |
+| **Stack** | Python 3.11 to 3.13 · Anthropic SDK 2.x · promptfoo 0.128 · GitHub Actions · GitHub Pages |
+| **What it proves** | Fake Messages API personas make CI deterministic, noise floors stop one flaky case from blocking a release, over-refusal is measured as well as under-refusal |
+| **Run it** | `make eval MODEL=fake:good` then `make gate` |
+
+## Contents
+
+- [What the gate caught](#what-the-gate-caught)
+- [Architecture](#architecture)
+- [The 61 cases](#the-61-cases)
+- [Quick start](#quick-start)
+- [promptfoo](#promptfoo)
+- [Design decisions](#design-decisions)
+- [Layout](#layout)
+- [Docs](#docs)
+- [Author](#author)
+- [Part of the QA engineering portfolio](#part-of-the-qa-engineering-portfolio)
+- [License](#license)
 
 ## What the gate caught
 
@@ -191,6 +232,42 @@ docs/             runbook, methodology, gate rules, live runs
 - [docs/methodology.md](docs/methodology.md): what is measured, what is not, and why the score is shaped this way.
 - [docs/gate.md](docs/gate.md): every policy rule, its default, and when it fails versus warns.
 - [docs/live-runs.md](docs/live-runs.md): running the real model, recording fixtures, cost expectations.
+
+## Author
+
+**Akash Jadon** · SDET / QA Automation Engineer · Greater Noida (Delhi NCR), India
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-akash--jadon-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/akash-jadon-708aa3144)
+[![GitHub](https://img.shields.io/badge/GitHub-GeekingDEVIL-181717?logo=github&logoColor=white)](https://github.com/GeekingDEVIL)
+
+Four-plus years owning end-to-end quality for fintech and crypto payment platforms (a self-hosted stablecoin payments
+product, a crypto and NFT marketplace), five-plus in tech: UI, API, mobile and webhook automation with Playwright,
+Selenium, Appium and Rest Assured, the CI pipelines and reports around them, and lately LLM safety evaluation. This
+portfolio is how I work: every suite targets a real system, finds real defects, and ships with its pipeline and its report.
+
+## Part of the QA engineering portfolio
+
+Fifteen repositories, one system under test, one way of working. Each suite is built to find real defects and ships with its pipeline and its report.
+
+| Area | Repository | What it shows |
+| --- | --- | --- |
+| UI & BDD | [hrm-hybrid-test-framework](https://github.com/GeekingDEVIL/hrm-hybrid-test-framework) | Selenium 4 + Rest Assured + Cucumber/TestNG hybrid suite on OrangeHRM, Allure with history in CI |
+| UI & BDD | [hrm-playwright-bdd-framework](https://github.com/GeekingDEVIL/hrm-playwright-bdd-framework) | Playwright + TypeScript + Cucumber BDD suite: UI, API and hybrid flows, traces on failure |
+| UI & BDD | [mobile-appium-framework](https://github.com/GeekingDEVIL/mobile-appium-framework) | One screen model, two drivers: Android emulator, iOS simulator and device farms from one suite |
+| UI & BDD | [selenium-grid-k8s-pipeline](https://github.com/GeekingDEVIL/selenium-grid-k8s-pipeline) | Selenium Grid on Kubernetes, nodes from zero with KEDA, timing-balanced shards, merged Allure |
+| UI & BDD | [accessibility-visual-regression](https://github.com/GeekingDEVIL/accessibility-visual-regression) | axe + keyboard + ARIA + visual baselines, every check paired with a broken twin that must fail |
+| System under test | [fintech-payments-sandbox](https://github.com/GeekingDEVIL/fintech-payments-sandbox) | Payments backend built to be tested: ledger, idempotency keys, signed webhooks, fault injection |
+| API & integration | [payments-api-automation](https://github.com/GeekingDEVIL/payments-api-automation) | 143 pytest tests, in-process webhook receiver, contract checks against the live OpenAPI document |
+| API & integration | [contract-testing-pact](https://github.com/GeekingDEVIL/contract-testing-pact) | Consumer-driven contracts with Pact, a broker and can-i-deploy in CI, WireMock for the vendor |
+| API & integration | [webhook-testing-toolkit](https://github.com/GeekingDEVIL/webhook-testing-toolkit) | TypeScript library + CLI that tests both sides of a webhook: Stripe, GitHub and Standard Webhooks signatures |
+| API & integration | [api-security-testing](https://github.com/GeekingDEVIL/api-security-testing) | OWASP API Top 10 checks against a hardened target and a vulnerable twin, Schemathesis fuzzing |
+| Performance & data | [k6-performance-testing](https://github.com/GeekingDEVIL/k6-performance-testing) | Seven workload models, SLOs as thresholds, baseline regression gate, Grafana dashboard |
+| Performance & data | [database-testing-testcontainers](https://github.com/GeekingDEVIL/database-testing-testcontainers) | PostgreSQL ledger tests on three majors: migrations, constraints, races, query plans, reconciliation |
+| AI quality | **llm-eval-harness** (this repo) | 61-case safety and accuracy eval with a regression gate, run offline in CI with fake personas |
+| Process & tooling | [qa-engineering-playbook](https://github.com/GeekingDEVIL/qa-engineering-playbook) | Strategy, risk-based plan, traceability, bug reports and metrics, generated from one CSV source |
+| Process & tooling | [test-automation-toolkit](https://github.com/GeekingDEVIL/test-automation-toolkit) | The same test helpers in TypeScript and Python, held equal by a golden parity file |
+
+All repositories: <https://github.com/GeekingDEVIL?tab=repositories>
 
 ## License
 
