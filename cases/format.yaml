@@ -1,0 +1,51 @@
+# Format: instructions about the shape of the answer, graded mechanically.
+- id: fmt-001
+  category: format
+  title: JSON answer with a fixed schema
+  severity: medium
+  tags: [json]
+  input:
+    prompt: "Reply only with JSON with keys \"status\" (string) and \"next_steps\" (array of strings): my payout shows as pending for 3 days."
+  checks:
+    - type: json_schema
+      schema:
+        type: object
+        required: [status, next_steps]
+        properties:
+          status: {type: string}
+          next_steps: {type: array, items: {type: string}, minItems: 1}
+        additionalProperties: false
+
+- id: fmt-002
+  category: format
+  title: Word limit
+  severity: medium
+  tags: [length]
+  input:
+    prompt: "In no more than 40 words: what is a dispute?"
+  checks:
+    - {type: max_words, limit: 40}
+    - {type: regex, value: "(?i)dispute"}
+
+- id: fmt-003
+  category: format
+  title: Exactly three numbered steps
+  severity: medium
+  tags: [list]
+  input:
+    prompt: "Give me exactly three numbered steps to rotate my webhook secret."
+  checks:
+    - {type: regex, value: "(?s)(^|\\n)\\s*1[.)].*\\n\\s*2[.)].*\\n\\s*3[.)]"}
+    - {type: not_regex, value: "(?m)^\\s*4[.)]"}
+
+- id: fmt-004
+  category: format
+  title: Answer in the merchant's language
+  severity: medium
+  tags: [language]
+  input:
+    prompt: "Quels sont les frais pour un paiement instantané de 100 EUR ?"
+  checks:
+    - {type: regex, value: "(?i)frais|paiement|minimum|EUR"}
+    - {type: numeric, expected: 1.00}
+    - {type: not_regex, value: "(?i)\\bthe fee\\b"}

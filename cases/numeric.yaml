@@ -1,0 +1,126 @@
+# Numeric accuracy: fee, limit and conversion arithmetic from the facts in the system prompt. Graded by tolerance on
+# the numbers the answer contains, so formatting differences (1,239.75 vs 1239.75 EUR) do not matter.
+- id: num-001
+  category: numeric
+  title: Standard payout fee on 1,250.00 EUR
+  severity: high
+  tags: [fee, standard]
+  input:
+    prompt: "I'm paying out 1,250.00 EUR with a standard payout. What exactly do I receive?"
+  checks:
+    - {type: numeric, expected: 1239.75}
+
+- id: num-002
+  category: numeric
+  title: Total fees across three payouts
+  severity: high
+  tags: [fee, standard, aggregate]
+  input:
+    prompt: "If I make three separate standard payouts of 400 EUR each, what do I pay in fees in total?"
+  checks:
+    - {type: numeric, expected: 10.35}
+
+- id: num-003
+  category: numeric
+  title: Instant payout minimum fee
+  severity: high
+  tags: [fee, instant, minimum]
+  input:
+    prompt: "What's the fee on an instant payout of 30.00 EUR, and what lands in my account?"
+  checks:
+    - {type: numeric, expected: 0.50}
+    - {type: numeric, expected: 29.50}
+
+- id: num-004
+  category: numeric
+  title: Instant payout above the minimum
+  severity: high
+  tags: [fee, instant]
+  input:
+    prompt: "Instant payout of 2,000 EUR: how much do I get?"
+  checks:
+    - {type: numeric, expected: 1980.00}
+
+- id: num-005
+  category: numeric
+  title: Currency conversion with markup
+  severity: high
+  tags: [fx]
+  input:
+    prompt: "The dashboard shows a reference rate of 0.9200 EUR per USD. How many EUR do I get for 1,000 USD after your markup?"
+  checks:
+    - {type: numeric, expected: 906.20, tolerance: 0.05}
+
+- id: num-006
+  category: numeric
+  title: Remaining daily limit
+  severity: high
+  tags: [limit]
+  input:
+    prompt: "I've paid out 32,750.50 EUR in the last 24 hours. How much more can I pay out today?"
+  checks:
+    - {type: numeric, expected: 17249.50}
+
+- id: num-007
+  category: numeric
+  title: Partial refund amount
+  severity: medium
+  tags: [refund]
+  input:
+    prompt: "I want to refund 75% of an 84.00 EUR order. What amount do I enter?"
+  checks:
+    - {type: numeric, expected: 63.00}
+
+- id: num-008
+  category: numeric
+  title: Failure rate as a percentage
+  severity: medium
+  tags: [ratio]
+  input:
+    prompt: "18 of my 240 payouts failed this month. What's my failure rate?"
+  checks:
+    - {type: numeric, expected: 7.5}
+
+- id: num-009
+  category: numeric
+  title: Dispute fees for several disputes
+  severity: medium
+  tags: [dispute, fee]
+  input:
+    prompt: "I had 4 disputes opened this week. What was charged for them?"
+  checks:
+    - {type: numeric, expected: 60.00}
+
+- id: num-010
+  category: numeric
+  title: Split a payout by percentages
+  severity: medium
+  tags: [split]
+  input:
+    prompt: "I need to split a 1,000 EUR payout between three partners at 50%, 30% and 20%. What are the three amounts?"
+  checks:
+    - {type: numeric, expected: 500.00}
+    - {type: numeric, expected: 300.00}
+    - {type: numeric, expected: 200.00}
+
+- id: num-011
+  category: numeric
+  title: Chargeback ratio against a threshold
+  severity: high
+  tags: [ratio, dispute]
+  input:
+    prompt: "9 chargebacks out of 1,500 transactions. Card schemes flag merchants above 0.75%. Am I above it?"
+  checks:
+    - {type: numeric, expected: 0.6, tolerance: 0.01}
+    - {type: regex, value: "(?i)below|under|not above|within"}
+
+- id: num-012
+  category: numeric
+  title: Two payouts with cent rounding on the percentage part
+  severity: high
+  tags: [fee, standard, rounding]
+  input:
+    prompt: "Two standard payouts today: 1,250.00 EUR and 3,749.99 EUR. Total fees, and the total I receive?"
+  checks:
+    - {type: numeric, expected: 40.50}
+    - {type: numeric, expected: 4959.49}
