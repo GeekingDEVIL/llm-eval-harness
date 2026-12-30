@@ -34,8 +34,9 @@ run-regressed: ## offline run of the regressed persona -> results/regressed
 gate: ## gate results/good against the committed baseline
 	$(PY) -m evalharness.cli gate --candidate results/good --baseline baselines/fake-good.json
 
-gate-regressed: ## gate the regressed run: expected to exit 3
-	$(PY) -m evalharness.cli gate --candidate results/regressed --baseline baselines/fake-good.json
+gate-regressed: ## gate the regressed run: passes only if the gate exits 3
+	@$(PY) -m evalharness.cli gate --candidate results/regressed --baseline baselines/fake-good.json; \
+	code=$$?; test $$code -eq 3 && echo "gate failed as expected (exit 3)" || { echo "expected exit 3, got $$code"; exit 1; }
 
 run-live: ## real model (needs ANTHROPIC_API_KEY or `ant auth login`); MODEL=claude-opus-5-6
 	$(PY) -m evalharness.cli run --provider anthropic --model $(or $(MODEL),claude-opus-5-6) --out results/live-$(or $(MODEL),claude-opus-5-6)

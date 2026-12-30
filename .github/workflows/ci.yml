@@ -50,11 +50,7 @@ jobs:
       - name: Regressed persona fails the gate (exit 3 expected)
         run: |
           make run-regressed
-          set +e
-          make gate-regressed
-          code=$?
-          set -e
-          test "$code" -eq 3 || { echo "expected the gate to fail with exit 3, got $code"; exit 1; }
+          make gate-regressed   # the target itself asserts the gate's exit code is 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
