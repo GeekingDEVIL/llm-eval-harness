@@ -47,7 +47,7 @@ key or a bill. The real model runs through the same provider interface from a ma
 | **Key numbers** | 61 cases in 6 categories, 23 critical, 84 harness tests at 98% coverage, gate exit code 3 on regression, CI runs fully offline |
 | **Stack** | Python 3.11 to 3.13 · Anthropic SDK 2.x · promptfoo 0.128 · GitHub Actions · GitHub Pages |
 | **What it proves** | Fake Messages API personas make CI deterministic, noise floors stop one flaky case from blocking a release, over-refusal is measured as well as under-refusal |
-| **Run it** | `make eval MODEL=fake:good` then `make gate` |
+| **Run it** | `make venv && make check`: lint, types, tests, both fake runs and the gate, offline, in about ten seconds |
 
 ## Contents
 
@@ -177,6 +177,12 @@ The committed baseline, `baselines/fake-good.json`, was produced by the fake ref
 exercise the gate. It is labelled as such in its `provider` field and must not be mistaken for a measurement of any
 model.
 
+### macOS and Windows
+
+macOS works as-is (`make` comes with the Xcode Command Line Tools). On Windows, run from WSL2, or use the `evalharness`
+commands above directly in PowerShell after `pip install -e ".[dev]"`: the harness itself is plain Python; only the
+Makefile and the scripts assume a Unix shell.
+
 ## promptfoo
 
 The same cases are exported to a [promptfoo](https://www.promptfoo.dev/) config (`make promptfoo-config`), with a
@@ -246,4 +252,4 @@ portfolio is how I work: every suite targets a real system, finds real defects, 
 
 ## License
 
-MIT.
+[MIT](LICENSE). Use it, fork it, point it at your own assistant; attribution is appreciated but not required.
